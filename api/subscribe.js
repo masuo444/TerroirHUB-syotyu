@@ -1,11 +1,19 @@
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  // 誰でも任意のアドレスへ歓迎メールを送らせられた（fomus.jp の送信評価・Resend枠の消費）。自サイトからの送信だけ受ける（2026-12-01）
+  const ALLOWED = ['https://shochu.terroirhub.com', 'https://www.terroirhub.com', 'https://terroirhub.com'];
+  const origin = req.headers.origin || '';
+  if (ALLOWED.includes(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+  }
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  if (!ALLOWED.includes(origin)) return res.status(403).json({ error: 'Forbidden' });
 
   const { email } = req.body || {};
+  if (typeof email !== 'string' || email.length > 200) return res.status(400).json({ error: 'Valid email required' });
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({ error: 'Valid email required' });
   }
